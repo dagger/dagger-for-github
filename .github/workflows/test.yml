@@ -120,6 +120,43 @@ jobs:
             exit 1
           fi
 
+  failed-outputs:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test Dagger CLI
+        run: |
+          cat > "$RUNNER_TEMP/dagger" <<'EOF'
+          #!/usr/bin/env bash
+          if [[ "$*" == *version ]]; then
+            echo 'dagger v0.0.0'
+            exit 0
+          fi
+          printf 'before failure\n'
+          printf 'Trace: https://dagger.cloud/test/traces/abc123\n' >&2
+          exit 42
+          EOF
+          chmod +x "$RUNNER_TEMP/dagger"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run failing command
+        id: fail
+        uses: ./
+        continue-on-error: true
+        with:
+          version: "0.0.0"
+          args: fail
+          summary-path: ${{ runner.temp }}/failed-dagger-summary.md
+      - name: Check failure and diagnostics
+        env:
+          OUTCOME: ${{ steps.fail.outcome }}
+          STDOUT: ${{ steps.fail.outputs.output }}
+          TRACE_URL: ${{ steps.fail.outputs.traceURL }}
+        run: |
+          [[ "$OUTCOME" == failure ]]
+          [[ "$STDOUT" == $'before failure\n' ]]
+          [[ "$TRACE_URL" == https://dagger.cloud/test/traces/abc123 ]]
+          grep -F -- "$TRACE_URL" "$RUNNER_TEMP/failed-dagger-summary.md"
+
   version:
     runs-on: "ubuntu-latest"
     steps:

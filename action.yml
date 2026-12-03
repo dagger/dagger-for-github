@@ -166,15 +166,32 @@ runs:
         VERB: ${{ steps.assemble.outputs.verb }}
         SCRIPT: ${{ steps.assemble.outputs.script }}
       run: |
-        tmpout=$(mktemp)
-        tmperr=$(mktemp)
-        cd ${{ inputs.workdir }} && { \
+        cd ${{ inputs.workdir }}
+        capture_dir=$(mktemp -d)
+        trap 'rm -rf -- "$capture_dir"' EXIT
+        tmpout="$capture_dir/stdout"
+        tmperr="$capture_dir/stderr"
+
+        # Keep output live while retaining the tee PIDs so capture can be drained.
+        exec {stdout_fd}> >(tee "$tmpout")
+        stdout_pid=$!
+        exec {stderr_fd}> >(tee "$tmperr" >&2)
+        stderr_pid=$!
+
+        status=0
         DAGGER_CLOUD_TOKEN=${{ inputs.cloud-token }} \
         dagger \
         ${{ steps.assemble.outputs.dagger-flags }} \
         ${VERB} \
         ${INPUT_MODULE:+-m $INPUT_MODULE} \
-        ${{ steps.assemble.outputs.args || steps.assemble.outputs.call || steps.assemble.outputs.script || steps.assemble.outputs.check }}; } 1> >(tee "${tmpout}") 2> >(tee "${tmperr}" >&2)
+        ${{ steps.assemble.outputs.args || steps.assemble.outputs.call || steps.assemble.outputs.script || steps.assemble.outputs.check }} >&"$stdout_fd" 2>&"$stderr_fd" || status=$?
+        exec {stdout_fd}>&- {stderr_fd}>&-
+        capture_status=0
+        wait "$stdout_pid" || capture_status=$?
+        wait "$stderr_pid" || capture_status=$?
+        if [[ "$capture_status" -ne 0 ]]; then
+          exit "$((status == 0 ? capture_status : status))"
+        fi
 
         {
           # we need a delim that doesn't appear in the output - a hash of the
@@ -236,3 +253,5 @@ runs:
         if [[ "${{ inputs.enable-github-summary }}" == "true" ]]; then
           summary_content > "${GITHUB_STEP_SUMMARY}"
         fi
+
+        exit "$status"
