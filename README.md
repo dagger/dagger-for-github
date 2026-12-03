@@ -75,5 +75,9 @@ By setting the version to `latest`, this action will install the latest version 
 
 | Key        | Description                                                 |
 | ---------- | ----------------------------------------------------------- |
-| `stdout`   | The standard output of the Dagger command                   |
+| `output`   | The standard output of the Dagger command                   |
 | `traceURL` | Dagger Cloud trace URL                                      |
+
+To read the command output from another step, give the Dagger step an `id`
+and reference its `output` value, for example `${{ steps.dagger.outputs.output }}`
+for a step with `id: dagger`.
