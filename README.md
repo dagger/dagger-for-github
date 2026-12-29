@@ -59,6 +59,7 @@ By setting the version to `latest`, this action will install the latest version 
 | ------------------------------- | ----------------------------------------------------------------- | -------- | ------------------ |
 | `version`                       | Dagger Version. Use semver vX.Y.Z or 'latest'                     | true     | 'latest'           |
 | `commit`                        | Dagger Dev Commit (overrides `version`)                           | false    | ''                 |
+| `github-token`                  | Token for downloading published Dagger releases through GitHub Releases | false | `${{ github.token }}` |
 | `dagger-flags`                  | Dagger CLI Flags                                                  | false    | '--progress plain' |
 | `verb`                          | CLI verb (call, run, download, up, functions, shell, query)       | false    | 'call'             |
 | `workdir`                       | The working directory in which to run the Dagger CLI              | false    | '.'                |
@@ -70,6 +71,8 @@ By setting the version to `latest`, this action will install the latest version 
 | `check`                         | Arguments to pass to CLI (Alias for args with verb:check)         | false    | ''                 |
 | `summary-path`                  | File path to write the job summary to                             | false    | ''                 |
 | `enable-github-summary`         | Whether to automatically write a GitHub Actions job summary       | false    | 'false'            |
+
+Published releases use authenticated GitHub Releases downloads when `gh` is installed on the runner. Set `github-token: ''` to use `dl.dagger.io` instead. Development builds selected with `commit` still use `dl.dagger.io`.
 
 ### All output variables
 
