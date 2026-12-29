@@ -93,7 +93,7 @@ runs:
 
         if [[ -x "$(command -v dagger)" ]]; then
           echo "::group::Checking dagger"
-          version="$(dagger --silent version | cut --fields 2 --delimiter ' ')"
+          version="$(dagger version | awk '$1 == "dagger" || $1 == "version:" { print $2 }')"
           echo "Found existing dagger version: $version"
           if [[ -z "$VERSION" ]]; then
             latest=$(curl -s https://dl.dagger.io/dagger/versions/latest)

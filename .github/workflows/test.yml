@@ -404,6 +404,27 @@ jobs:
             exit 1
           fi
 
+  same-version-install:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: actions/checkout@v4
+      - name: "preinstall dagger"
+        run: |
+          curl -fsS https://dl.dagger.io/dagger/install.sh \
+          | BIN_DIR=/usr/local/bin DAGGER_VERSION="v1.0.0" sh
+      - name: "Install with version"
+        uses: ./
+        with:
+          version: "v1.0.0"
+      - name: "Test Install"
+        run: |
+          if [[ "$(command -v dagger)" == "/usr/local/bin/dagger" ]]; then
+            exit 0
+          else
+            echo "Existing install was replaced by the same version"
+            exit 1
+          fi
+
   commit-install:
     runs-on: "ubuntu-latest"
     steps:
